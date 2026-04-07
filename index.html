@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vua Tiếng Việt - Đoán Từ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Baloo 2', cursive;
+            background-color: #f0fdfa;
+            background-image: radial-gradient(#bae6fd 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* Classes hỗ trợ hiệu ứng lật 3D (Flip Card) */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .rotate-y-180-back { transform: rotateY(180deg); }
+
+        /* Hiệu ứng pháo hoa đơn giản */
+        @keyframes pop {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: pop 0.5s ease-out forwards; }
+
+        /* Modal Animation */
+        .modal-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Hiệu ứng trôi nổi cho Icon trang trí */
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .animate-float { animation: float 5s ease-in-out infinite; }
+        .animate-float-delayed { animation: float 5s ease-in-out 2.5s infinite; }
+    </style>
+</head>
+<!-- Đặt cố định h-[100dvh] và overflow-hidden để vừa khít 1 màn hình tuyệt đối -->
+<body class="h-[100dvh] w-full flex flex-col items-center justify-between py-2 px-2 sm:py-4 sm:px-4 relative overflow-hidden touch-manipulation">
+
+    <!-- Icon trang trí nền -->
+    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div class="absolute top-12 left-2 md:top-20 md:left-10 text-3xl md:text-6xl opacity-40 animate-float">⚖️</div>
+        <div class="absolute bottom-24 left-2 md:bottom-32 md:left-16 text-3xl md:text-6xl opacity-40 animate-float-delayed">🔨</div>
+        <div class="absolute top-1/2 left-2 md:left-8 text-2xl md:text-5xl opacity-30 animate-float transform -translate-y-1/2">📖</div>
+        
+        <div class="absolute top-20 right-2 md:top-24 md:right-12 text-3xl md:text-6xl opacity-40 animate-float-delayed">💰</div>
+        <div class="absolute bottom-20 right-2 md:bottom-28 md:right-16 text-3xl md:text-6xl opacity-40 animate-float">📈</div>
+        <div class="absolute top-1/2 right-2 md:right-8 text-2xl md:text-5xl opacity-30 animate-float-delayed transform -translate-y-1/2">🏛️</div>
+    </div>
+
+    <!-- Nút Luật chơi -->
+    <button onclick="toggleModal('rules-modal')" class="absolute top-2 right-2 md:top-4 md:right-4 bg-red-500 hover:bg-red-600 text-white font-bold py-1.5 px-3 md:py-2 md:px-5 text-xs sm:text-sm md:text-base rounded-full border-b-[3px] md:border-b-4 border-red-700 hover:border-red-800 active:border-b-0 active:translate-y-1 transition-all z-50 shadow-lg">
+        ℹ️ Luật chơi
+    </button>
+
+    <!-- Modal Luật Chơi -->
+    <div id="rules-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 transition-opacity" onclick="closeModalOnOutsideClick(event, 'rules-modal')">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden modal-fade-in border-4 border-blue-400">
+            <div class="bg-blue-600 text-white text-center py-3 md:py-4">
+                <h3 class="text-xl md:text-3xl font-bold uppercase tracking-wider">📜 Luật Chơi</h3>
+            </div>
+            <div class="p-4 md:p-6 text-gray-700 text-base md:text-2xl leading-relaxed max-h-[60vh] overflow-y-auto">
+                <ul class="list-disc pl-5 md:pl-6 space-y-2 md:space-y-4">
+                    <li>Trên màn hình có <b>4 ô số</b> tương ứng với 4 từ khóa gợi ý.</li>
+                    <li>Các chữ cái trong mỗi từ khóa đã bị <b>xáo trộn ngẫu nhiên</b>.</li>
+                    <li>Người chơi chọn lật từng ô và cố gắng <b>sắp xếp lại các chữ cái</b> để tìm ra từ khóa gốc.</li>
+                </ul>
+            </div>
+            <div class="text-center pb-4 md:pb-6">
+                <button onclick="toggleModal('rules-modal')" class="bg-red-500 hover:bg-red-600 text-white text-lg md:text-xl font-bold py-2 px-8 md:py-3 md:px-10 rounded-full shadow transition transform hover:scale-105">
+                    Đã hiểu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phần Tiêu đề -->
+    <header class="text-center animate-pop mt-2 sm:mt-4 mb-1 flex-shrink-0 relative z-10 w-full">
+        <div class="text-blue-900 font-extrabold text-xs sm:text-sm md:text-xl tracking-widest mb-0.5 uppercase drop-shadow-sm">
+            THPT Sương Nguyệt Anh
+        </div>
+        <h1 class="text-3xl sm:text-4xl md:text-6xl font-extrabold text-red-600 drop-shadow-md uppercase tracking-wide leading-tight">
+            👑 Vua Tiếng Việt 👑
+        </h1>
+        <h2 class="text-lg sm:text-xl md:text-3xl font-bold text-blue-700 mt-1">⚖️ Đoán Từ 💰</h2>
+    </header>
+
+    <!-- Khu vực Main Game (Tự động co giãn theo khoảng trống còn lại) -->
+    <div class="w-full max-w-3xl flex flex-col items-center flex-1 min-h-0 relative z-10 py-1">
+        <div class="text-center mb-2 sm:mb-4 flex-shrink-0">
+            <span class="bg-yellow-300 text-yellow-900 px-4 py-1 sm:px-6 sm:py-2 md:px-8 md:py-2 rounded-full font-bold text-sm sm:text-base md:text-xl shadow">Gợi ý / Từ khóa</span>
+        </div>
+        
+        <!-- Lưới 2x2 tự động chiếm hết chiều cao khả dụng -->
+        <div class="grid grid-cols-2 grid-rows-2 gap-2 sm:gap-4 md:gap-6 w-full flex-1 min-h-0">
+            <!-- Ô 1 -->
+            <div class="w-full h-full perspective-1000 cursor-pointer group" onclick="openHint(0)">
+                <div id="hint-inner-0" class="relative w-full h-full transform-style-3d shadow-xl rounded-xl sm:rounded-2xl">
+                    <div class="absolute w-full h-full backface-hidden bg-orange-400 rounded-xl sm:rounded-2xl flex items-center justify-center border-b-4 sm:border-b-8 border-orange-600 active:bg-orange-500 sm:group-hover:bg-orange-500 transition-colors">
+                        <span class="text-4xl sm:text-6xl md:text-7xl font-extrabold text-white drop-shadow-lg">1</span>
+                    </div>
+                    <div class="absolute w-full h-full backface-hidden bg-white rounded-xl sm:rounded-2xl flex flex-col items-center justify-between rotate-y-180-back border-[3px] md:border-4 border-blue-400 p-1.5 md:p-3">
+                        <div class="flex-grow flex items-center justify-center w-full min-h-0 overflow-hidden">
+                            <span id="hint-text-0" class="text-xs sm:text-lg md:text-3xl font-bold text-blue-800 text-center leading-relaxed tracking-wider px-1"></span>
+                        </div>
+                        <button id="reveal-btn-0" onclick="revealWord(0, event)" class="bg-green-500 hover:bg-green-600 text-white text-[10px] sm:text-sm md:text-lg font-bold py-1 px-3 sm:py-1.5 sm:px-4 md:py-2 md:px-6 rounded-full shadow-md transition transform active:scale-95 mb-0.5 mt-0.5">Đáp án</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Ô 2 -->
+            <div class="w-full h-full perspective-1000 cursor-pointer group" onclick="openHint(1)">
+                <div id="hint-inner-1" class="relative w-full h-full transform-style-3d shadow-xl rounded-xl sm:rounded-2xl">
+                    <div class="absolute w-full h-full backface-hidden bg-orange-400 rounded-xl sm:rounded-2xl flex items-center justify-center border-b-4 sm:border-b-8 border-orange-600 active:bg-orange-500 sm:group-hover:bg-orange-500 transition-colors">
+                        <span class="text-4xl sm:text-6xl md:text-7xl font-extrabold text-white drop-shadow-lg">2</span>
+                    </div>
+                    <div class="absolute w-full h-full backface-hidden bg-white rounded-xl sm:rounded-2xl flex flex-col items-center justify-between rotate-y-180-back border-[3px] md:border-4 border-blue-400 p-1.5 md:p-3">
+                        <div class="flex-grow flex items-center justify-center w-full min-h-0 overflow-hidden">
+                            <span id="hint-text-1" class="text-xs sm:text-lg md:text-3xl font-bold text-blue-800 text-center leading-relaxed tracking-wider px-1"></span>
+                        </div>
+                        <button id="reveal-btn-1" onclick="revealWord(1, event)" class="bg-green-500 hover:bg-green-600 text-white text-[10px] sm:text-sm md:text-lg font-bold py-1 px-3 sm:py-1.5 sm:px-4 md:py-2 md:px-6 rounded-full shadow-md transition transform active:scale-95 mb-0.5 mt-0.5">Đáp án</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Ô 3 -->
+            <div class="w-full h-full perspective-1000 cursor-pointer group" onclick="openHint(2)">
+                <div id="hint-inner-2" class="relative w-full h-full transform-style-3d shadow-xl rounded-xl sm:rounded-2xl">
+                    <div class="absolute w-full h-full backface-hidden bg-orange-400 rounded-xl sm:rounded-2xl flex items-center justify-center border-b-4 sm:border-b-8 border-orange-600 active:bg-orange-500 sm:group-hover:bg-orange-500 transition-colors">
+                        <span class="text-4xl sm:text-6xl md:text-7xl font-extrabold text-white drop-shadow-lg">3</span>
+                    </div>
+                    <div class="absolute w-full h-full backface-hidden bg-white rounded-xl sm:rounded-2xl flex flex-col items-center justify-between rotate-y-180-back border-[3px] md:border-4 border-blue-400 p-1.5 md:p-3">
+                        <div class="flex-grow flex items-center justify-center w-full min-h-0 overflow-hidden">
+                            <span id="hint-text-2" class="text-xs sm:text-lg md:text-3xl font-bold text-blue-800 text-center leading-relaxed tracking-wider px-1"></span>
+                        </div>
+                        <button id="reveal-btn-2" onclick="revealWord(2, event)" class="bg-green-500 hover:bg-green-600 text-white text-[10px] sm:text-sm md:text-lg font-bold py-1 px-3 sm:py-1.5 sm:px-4 md:py-2 md:px-6 rounded-full shadow-md transition transform active:scale-95 mb-0.5 mt-0.5">Đáp án</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Ô 4 -->
+            <div class="w-full h-full perspective-1000 cursor-pointer group" onclick="openHint(3)">
+                <div id="hint-inner-3" class="relative w-full h-full transform-style-3d shadow-xl rounded-xl sm:rounded-2xl">
+                    <div class="absolute w-full h-full backface-hidden bg-orange-400 rounded-xl sm:rounded-2xl flex items-center justify-center border-b-4 sm:border-b-8 border-orange-600 active:bg-orange-500 sm:group-hover:bg-orange-500 transition-colors">
+                        <span class="text-4xl sm:text-6xl md:text-7xl font-extrabold text-white drop-shadow-lg">4</span>
+                    </div>
+                    <div class="absolute w-full h-full backface-hidden bg-white rounded-xl sm:rounded-2xl flex flex-col items-center justify-between rotate-y-180-back border-[3px] md:border-4 border-blue-400 p-1.5 md:p-3">
+                        <div class="flex-grow flex items-center justify-center w-full min-h-0 overflow-hidden">
+                            <span id="hint-text-3" class="text-xs sm:text-lg md:text-3xl font-bold text-blue-800 text-center leading-relaxed tracking-wider px-1"></span>
+                        </div>
+                        <button id="reveal-btn-3" onclick="revealWord(3, event)" class="bg-green-500 hover:bg-green-600 text-white text-[10px] sm:text-sm md:text-lg font-bold py-1 px-3 sm:py-1.5 sm:px-4 md:py-2 md:px-6 rounded-full shadow-md transition transform active:scale-95 mb-0.5 mt-0.5">Đáp án</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nút chức năng -->
+    <div class="flex-shrink-0 mt-2 mb-2 sm:mb-4 relative z-10 w-full max-w-3xl flex justify-center">
+        <button onclick="resetGame()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2.5 px-6 sm:py-3 sm:px-10 text-sm sm:text-xl rounded-full shadow-xl transition transform hover:scale-105 active:scale-95">
+            ↻ Úp thẻ & Chơi Lại
+        </button>
+    </div>
+
+    <script>
+        // Dữ liệu trò chơi
+        const hints = ["Tra tấn", "Vu khống", "Bắt người", "Giết người"];
+
+        // Hệ thống âm thanh Web Audio API (Trình duyệt tự tổng hợp)
+        const SoundEngine = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if(AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playPop() { 
+                this.init();
+                if(!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(300, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.5, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.1);
+            },
+            playTap() { 
+                this.init();
+                if(!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(200, this.ctx.currentTime + 0.05);
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.05);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.05);
+            },
+            playWhoosh() { 
+                this.init();
+                if(!this.ctx) return;
+                const bufferSize = this.ctx.sampleRate * 0.15;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1; 
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1000, this.ctx.currentTime);
+                filter.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.15);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+                noise.start(); noise.stop(this.ctx.currentTime + 0.15);
+            },
+            playChime() { 
+                this.init();
+                if(!this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0, this.ctx.currentTime + i * 0.08);
+                    gain.gain.linearRampToValueAtTime(0.3, this.ctx.currentTime + i * 0.08 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + i * 0.08 + 0.5);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + i * 0.08);
+                    osc.stop(this.ctx.currentTime + i * 0.08 + 0.5);
+                });
+            }
+        };
+
+        function scrambleText(text) {
+            let chars = text.toLowerCase().replace(/\s+/g, '').split('');
+            for (let i = chars.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [chars[i], chars[j]] = [chars[j], chars[i]];
+            }
+            return chars.join(' / ');
+        }
+
+        function initGame() {
+            hints.forEach((hint, index) => {
+                document.getElementById(`hint-text-${index}`).innerText = scrambleText(hint);
+            });
+            document.body.addEventListener('click', () => SoundEngine.init(), { once: true });
+            document.body.addEventListener('touchstart', () => SoundEngine.init(), { once: true }); 
+        }
+
+        function openHint(index) {
+            const innerCard = document.getElementById(`hint-inner-${index}`);
+            if (!innerCard.classList.contains('rotate-y-180')) {
+                SoundEngine.playTap();
+                setTimeout(() => SoundEngine.playWhoosh(), 80);
+                innerCard.classList.add('rotate-y-180');
+            }
+        }
+
+        function revealWord(index, event) {
+            if(event) event.stopPropagation();
+
+            const hintText = document.getElementById(`hint-text-${index}`);
+            hintText.innerText = hints[index];
+            
+            hintText.classList.remove('text-blue-800');
+            hintText.classList.add('text-green-600', 'animate-pop');
+            
+            document.getElementById(`reveal-btn-${index}`).classList.add('hidden');
+            SoundEngine.playChime();
+        }
+
+        function resetGame() {
+            SoundEngine.playPop();
+
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`hint-inner-${i}`).classList.remove('rotate-y-180');
+            }
+            
+            hints.forEach((hint, index) => {
+                setTimeout(() => {
+                    const hintText = document.getElementById(`hint-text-${index}`);
+                    hintText.innerText = scrambleText(hint);
+                    
+                    hintText.classList.remove('text-green-600', 'animate-pop');
+                    hintText.classList.add('text-blue-800');
+                    
+                    document.getElementById(`reveal-btn-${index}`).classList.remove('hidden');
+                }, 600);
+            });
+        }
+
+        function toggleModal(modalId) {
+            SoundEngine.playPop();
+            const modal = document.getElementById(modalId);
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex'); 
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function closeModalOnOutsideClick(event, modalId) {
+            const modal = document.getElementById(modalId);
+            if (event.target === modal) {
+                toggleModal(modalId);
+            }
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
